@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Lemon Clicker</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none}
+:root{--u:min(1vw,1.8vh);--ink:#1b1f2a;font-family:"Arial Rounded MT Bold","Trebuchet MS",system-ui,sans-serif}
+html,body{margin:0;height:100%;overflow:hidden;background:#6cc4ff;color:#fff;font-weight:900}
+button{font:inherit;color:inherit;cursor:pointer;border:0}
+input,textarea,select{font:inherit;font-weight:700;user-select:text}
+.stroke{text-shadow:-2px -2px 0 #0007,2px -2px 0 #0007,-2px 2px 0 #0007,2px 2px 0 #0007,0 3px 0 #0006}
+#scene{position:fixed;inset:0;overflow:hidden;background:linear-gradient(#3aa6ff 0%,#8fd6ff 45%,#d6f3ff 58%)}
+.cloud{position:absolute;background:#fff;border-radius:99px;opacity:.95;animation:drift 90s linear infinite}
+.cloud:before,.cloud:after{content:"";position:absolute;background:#fff;border-radius:50%}
+.cloud:before{width:55%;height:160%;left:15%;top:-70%}.cloud:after{width:40%;height:130%;left:50%;top:-45%}
+@keyframes drift{from{transform:translateX(-30vw)}to{transform:translateX(130vw)}}
+.isle{position:absolute;animation:bob 6s ease-in-out infinite}
+.isle i{position:absolute;display:block}
+.top{background:#5fcf3e;border:3px solid #2c7d1c;border-radius:6px;box-shadow:inset 0 6px 0 #8cf064}
+.dirt{background:linear-gradient(#a56a3a,#7a4824);border:3px solid #4e2c12;border-radius:0 0 40% 40%}
+.tree{background:#2fa13a;border:3px solid #1a6a24;box-shadow:inset 0 6px 0 #5cd45b;border-radius:6px}.trunk{background:#8a5a2b;border:2px solid #4e2c12}
+@keyframes bob{50%{transform:translateY(-10px)}}
+#ground{position:absolute;left:-20%;right:-20%;bottom:-12%;height:58%;transform:perspective(500px) rotateX(48deg);transform-origin:bottom;
+ background:repeating-conic-gradient(#63d447 0 25%,#4fc23b 0 50%) 0 0/16vmin 16vmin;border-top:6px solid #3a9a2a}
+#hill{position:absolute;left:-10%;right:-10%;bottom:36%;height:12%;background:#59c640;border-radius:50% 50% 0 0/100% 100% 0 0}
+.fence{position:absolute;bottom:41%;height:5vmin;width:30%;background:repeating-linear-gradient(90deg,#c88a45 0 1.2vmin,transparent 1.2vmin 3.2vmin);border-top:1vmin solid #c88a45;border-bottom:1vmin solid #c88a45}
+#house{position:absolute;left:1%;bottom:34%;width:30vmin;height:30vmin}
+#house .b{position:absolute;inset:25% 0 0;background:linear-gradient(#ffd93b,#f5b820);border:4px solid #b57d0e;border-radius:10px}
+#house .r{position:absolute;inset:0 -6% 62%;background:linear-gradient(#a8e04a,#5ebd33);border:4px solid #3d8a22;border-radius:12px}
+#house .d{position:absolute;left:30%;right:30%;bottom:0;top:52%;background:#7a4824;border-radius:50% 50% 0 0;border:4px solid #4e2c12}
+#rays{position:absolute;left:50%;top:50%;width:160vmin;height:160vmin;margin:-80vmin 0 0 -80vmin;background:repeating-conic-gradient(#fff6 0 7deg,transparent 7deg 24deg);border-radius:50%;animation:spin 40s linear infinite;-webkit-mask:radial-gradient(circle,#000 8%,transparent 55%);mask:radial-gradient(circle,#000 8%,transparent 55%);pointer-events:none}
+@keyframes spin{to{transform:rotate(360deg)}}
+#lemon{width:100%;height:100%;filter:drop-shadow(0 0 30px #fff25a) drop-shadow(0 18px 14px #0003);transition:transform .09s;animation:idle 3s ease-in-out infinite}
+#lemon.hit{transform:scale(.88) rotate(-3deg);animation:none}
+#lemon.golden{filter:drop-shadow(0 0 40px #ffb300) hue-rotate(-12deg) saturate(1.6) brightness(1.15)}
+@keyframes idle{50%{transform:translateY(-1.2vmin) scale(1.015)}}
+.fl{position:absolute;pointer-events:none;font-size:calc(var(--u)*3.4);animation:fl .9s ease-out forwards;white-space:nowrap}
+@keyframes fl{to{transform:translateY(-12vmin) scale(1.2);opacity:0}}
+.pt{position:absolute;width:3.4vmin;height:3.4vmin;pointer-events:none;animation:pt .8s ease-out forwards}
+@keyframes pt{to{transform:translate(var(--dx),var(--dy)) rotate(260deg) scale(.4);opacity:0}}
+@keyframes hop{50%{transform:translateY(-2vmin)}}
+/* HUD */
+.btn{border-radius:calc(var(--u)*2.2);border:3px solid #0006;padding:0 calc(var(--u)*1.6);display:flex;align-items:center;gap:calc(var(--u)*1.2);transition:transform .12s,filter .12s;box-shadow:0 5px 0 #0005,inset 0 4px 0 #fff5;font-size:calc(var(--u)*2.6)}
+.btn:hover{transform:translateY(-2px) scale(1.03);filter:brightness(1.1)}.btn:active{transform:translateY(3px);box-shadow:0 1px 0 #0005,inset 0 4px 0 #fff5}
+.btn[disabled],.btn.off{filter:grayscale(1) brightness(.75);cursor:not-allowed;transform:none}
+.y{background:linear-gradient(#ffd93b,#f2a90f)}.g{background:linear-gradient(#7ae83f,#34b01c)}.p{background:linear-gradient(#b06bff,#6d33d6)}.s{background:linear-gradient(#7d8aa6,#4b5772)}.r{background:linear-gradient(#ff7a6b,#d92f2f)}.b{background:linear-gradient(#5cc0ff,#2a7fe0)}
+.ic{width:calc(var(--u)*4.6);height:calc(var(--u)*4.6);flex:none}
+.badge{position:absolute;right:-6px;top:-8px;background:#ff3b3b;border:3px solid #fff;border-radius:99px;min-width:calc(var(--u)*3);height:calc(var(--u)*3);font-size:calc(var(--u)*1.8);display:grid;place-items:center}
+#bar .main{width:100%;background:linear-gradient(#3a4358,#262c3b);border:3px solid #0008;border-radius:calc(var(--u)*3);height:calc(var(--u)*8);display:flex;align-items:center;justify-content:center;position:relative;box-shadow:0 5px 0 #0004}
+#bar .main svg{position:absolute;left:calc(var(--u)*-1.5);top:50%;width:calc(var(--u)*9);transform:translateY(-55%) rotate(-10deg)}
+#coins{font-size:calc(var(--u)*5.6)}
+#plus{position:absolute;right:calc(var(--u)*1);width:calc(var(--u)*6.4);height:calc(var(--u)*6.4);border-radius:calc(var(--u)*1.6);font-size:calc(var(--u)*5);display:grid;place-items:center;padding:0}
+#bar .sub{margin-top:-4px;background:#262c3b;border:3px solid #0008;border-top:0;border-radius:0 0 calc(var(--u)*2) calc(var(--u)*2);padding:2px calc(var(--u)*2);font-size:calc(var(--u)*2.4);color:#ffe45c;display:flex;gap:calc(var(--u)*2)}
+#evt{margin-top:1vmin;background:#ff4d8dcc;border:3px solid #fff8;border-radius:99px;padding:2px 14px;font-size:calc(var(--u)*2.2)}
+.round{width:calc(var(--u)*6.6);height:calc(var(--u)*6.6);border-radius:50%;background:linear-gradient(#3a4358,#262c3b);border:3px solid #0008;display:grid;place-items:center;padding:0;box-shadow:0 4px 0 #0004}
+.round svg{width:60%;height:60%}
+#lb h3{margin:0;padding:calc(var(--u)*1.2) calc(var(--u)*1.6);background:#323a4e;font-size:calc(var(--u)*2.8);display:flex;align-items:center;gap:8px;color:#ffd93b}
+#lbt{display:flex;gap:4px;padding:4px 8px;background:#323a4e}
+#lbt button{flex:1;background:#0004;border-radius:8px;font-size:calc(var(--u)*1.6);padding:3px 0;color:#cfd6e6}#lbt button.on{background:#ffd93b;color:#3a2a00}
+.lbr{display:flex;gap:calc(var(--u)*1);padding:calc(var(--u)*.9) calc(var(--u)*1.6);font-size:calc(var(--u)*2.3)}.lbr span:nth-child(2){flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.lbr.me{background:#ffd93b33}.lbr .n{width:1.2em}
+#gift svg{position:absolute;left:calc(var(--u)*-.5);top:50%;width:calc(var(--u)*9);transform:translateY(-55%)}
+#gift.ready{animation:pulse .8s infinite;border-color:#ffd93b}#gift em{font-style:normal;color:#ffe45c;display:block}
+@keyframes pulse{50%{transform:scale(1.07)}}
+#autos .btn{height:calc(var(--u)*9);width:calc(var(--u)*24);line-height:1.05;font-size:calc(var(--u)*2.6)}#autos .btn small{display:block;font-size:calc(var(--u)*3.4)}
+/* windows */
+.ov{position:fixed;inset:0;background:#0009;display:grid;place-items:center;z-index:50;animation:fade .2s;padding:2vmin}
+.ov.out{animation:fade .18s reverse forwards}.ov.out .win{animation:popout .18s forwards}
+@keyframes fade{from{opacity:0}}
+.win{width:min(94vw,640px);max-height:92vh;background:linear-gradient(#4a5470,#343c54);border:4px solid #0009;border-radius:22px;box-shadow:0 12px 0 #0005,0 0 60px #0008;display:flex;flex-direction:column;animation:pop .3s cubic-bezier(.2,1.5,.4,1);overflow:hidden}
+.win.wide{width:min(96vw,860px)}
+@keyframes pop{from{transform:scale(.6);opacity:0}}@keyframes popout{to{transform:scale(.7);opacity:0}}
+.wh{display:flex;align-items:center;padding:10px 14px;font-size:clamp(20px,3.4vmin,30px);color:#fff}.wh h2{margin:0;flex:1}
+.x{width:44px;height:44px;border-radius:12px;font-size:26px;display:grid;place-items:center;padding:0}
+.wb{padding:12px 14px 16px;overflow:auto;font-size:clamp(14px,2.2vmin,18px);animation:fade .25s}
+.card{background:#00000040;border:3px solid #0004;border-radius:16px;padding:10px 12px;margin-bottom:10px;display:flex;gap:12px;align-items:center}
+.card .t{flex:1;min-width:0}.card .t small{display:block;color:#cdd5e8;font-weight:700}
+.card .btn{height:46px;font-size:18px;white-space:nowrap}
+.card>svg,.card>.big{width:56px;height:56px;flex:none}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}.row .btn{height:44px;font-size:17px}
+.tabs{display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap}.tabs button{background:#0004;padding:8px 14px;border-radius:12px;color:#cfd6e6;font-size:15px}.tabs button.on{background:#ffd93b;color:#3a2a00}
+label{display:block;margin:10px 0 4px;color:#e6ebf7}
+input[type=text],input[type=number],textarea,select{width:100%;padding:10px 12px;border-radius:12px;border:3px solid #0006;background:#e9eefc;color:#1b1f2a;font-size:16px}
+textarea{min-height:100px;resize:vertical}
+.chk{display:flex;gap:10px;align-items:center;background:#0003;padding:10px;border-radius:12px;margin-bottom:6px;cursor:pointer}.chk input{width:22px;height:22px}
+.rng{width:100%}.sw{display:flex;align-items:center;justify-content:space-between;padding:8px 0}
+.msg{max-width:85%;padding:8px 12px;border-radius:14px;margin:6px 0;background:#e9eefc;color:#1b1f2a;font-weight:700;white-space:pre-wrap;word-break:break-word;user-select:text}.msg small{display:block;color:#5a6580;font-size:12px}
+.msg.a{margin-left:auto;background:#ffe27a}.msg.i{background:#d9c7ff;border:2px dashed #6d33d6}
+.chat{max-height:38vh;overflow:auto;background:#0003;border-radius:14px;padding:8px;margin-bottom:8px}
+.pill{display:inline-block;padding:2px 10px;border-radius:99px;font-size:13px;background:#0005}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px}
+.pc{background:#00000040;border:3px solid var(--rc,#fff4);border-radius:16px;padding:8px;text-align:center;font-size:14px;box-shadow:0 0 14px -4px var(--rc)}
+.pc svg{width:64px;height:64px}.pc .btn{height:34px;font-size:14px;margin:6px auto 0;justify-content:center;width:100%}
+.err{color:#ffb4b4}.muted{color:#cdd5e8;font-weight:700}
+pre.log{background:#0004;padding:8px;border-radius:10px;font-size:12px;white-space:pre-wrap;user-select:text;max-height:30vh;overflow:auto}
+.stat{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-bottom:10px}.stat div{background:#0004;border-radius:12px;padding:8px 10px}.stat b{display:block;font-size:22px;color:#ffe45c}
+#toast{position:fixed;top:calc(14% + env(safe-area-inset-top));left:50%;transform:translate(-50%,-30px);background:#ffd93b;color:#3a2a00;padding:10px 20px;border-radius:99px;border:3px solid #0006;z-index:90;opacity:0;transition:.3s;pointer-events:none;max-width:90vw;text-align:center}
+#toast.on{opacity:1;transform:translate(-50%,0)}#toast.click{pointer-events:auto;cursor:pointer}
+#login{position:fixed;inset:0;z-index:80;display:grid;place-items:center;background:radial-gradient(circle at 50% 40%,#fff2a8,#ffd93bcc 30%,#3aa6ffee 80%);text-align:center}
+#login .box{animation:rise 1s cubic-bezier(.2,1.4,.4,1)}@keyframes rise{from{transform:translateY(40px) scale(.8);opacity:0}}
+#login h1{font-size:min(14vw,92px);margin:0;line-height:.9;color:#ffe033;-webkit-text-stroke:3px #5a3d00;text-shadow:0 8px 0 #5a3d00,0 14px 24px #0005}
+#login svg{width:min(40vw,220px);animation:idle 3s infinite}
+#login .btn{margin:24px auto 0;height:64px;font-size:26px;padding:0 30px}
+.flash{position:fixed;inset:0;background:#fff;z-index:99;pointer-events:none;animation:fl2 1s forwards}@keyframes fl2{0%{opacity:0}25%{opacity:1}100%{opacity:0}}
+.dark{position:fixed;inset:0;background:#000;z-index:98;pointer-events:none;animation:dk 1.8s forwards}@keyframes dk{0%{opacity:0}30%,70%{opacity:.85}100%{opacity:0}}
+#eggov{position:fixed;inset:0;background:radial-gradient(#5a3d9a,#1d1238);z-index:70;display:grid;place-items:center;text-align:center;animation:fade .3s}
+#eggov .egg{width:min(40vmin,260px);animation:shake .5s infinite}
+@keyframes shake{0%,100%{transform:rotate(0)}20%{transform:rotate(-12deg) scale(1.03)}40%{transform:rotate(11deg)}60%{transform:rotate(-9deg) scale(1.05)}80%{transform:rotate(7deg)}}
+.reveal{animation:pop .6s cubic-bezier(.2,1.6,.4,1) backwards}
+@media (prefers-reduced-motion:reduce){*{animation-duration:.01s!important}}
+body.low .cloud,body.low .isle,body.low #rays,body.low .wegg,body.low #lemon{animation:none!important}
+/* ===== HUD layout: grid + flex columns, nothing absolutely positioned over anything else ===== */
+#hud{position:fixed;inset:0;display:grid;grid-template-columns:calc(var(--u)*17.5) minmax(0,1fr) calc(var(--u)*29);gap:calc(var(--u)*1.2);
+ padding:calc(1.4vmin + env(safe-area-inset-top)) calc(1.4vmin + env(safe-area-inset-right)) calc(1.4vmin + env(safe-area-inset-bottom)) calc(1.4vmin + env(safe-area-inset-left));pointer-events:none;z-index:10}
+#hud[hidden]{display:none}
+#hud>.col{display:flex;flex-direction:column;min-width:0;min-height:0;gap:calc(var(--u)*1.2)}
+#hud button,#hud #lb,#hud #gift,#hud #lemonWrap,#hud #equipped,#hud #bar .main{pointer-events:auto}
+#left{align-items:flex-start}#right{align-items:stretch}#center{align-items:center}
+#topl{display:flex;gap:1vmin;flex:none}
+#menu{display:flex;flex-direction:column;gap:calc(var(--u)*1.2);width:100%;flex:none}
+#menu .btn{width:100%;height:calc(var(--u)*7.4);position:relative}
+#bar{display:flex;flex-direction:column;align-items:center;width:min(60vmin,100%);flex:none}
+#stage{flex:1;min-height:0;width:100%;display:flex;flex-direction:column;align-items:center}
+#lemonBox{flex:1;min-height:0;width:100%;position:relative}
+#lemonWrap{position:absolute;left:50%;top:50%;height:94%;max-width:94%;aspect-ratio:1;transform:translate(-50%,-50%);cursor:pointer;touch-action:manipulation;z-index:2}
+#shadow{position:absolute;left:50%;bottom:1%;width:55%;height:6%;transform:translateX(-50%);background:#0003;border-radius:50%;filter:blur(6px)}
+#dock{flex:none;width:min(100%,80vmin);height:clamp(58px,15vmin,130px);display:flex;align-items:flex-end;justify-content:space-between;gap:1vmin}
+.egg-b{background:none;border:0;padding:0;width:clamp(50px,11vmin,110px);display:flex;flex-direction:column;align-items:center;gap:2px;animation:wob 2.4s ease-in-out infinite;filter:drop-shadow(0 6px 3px #0004);transition:transform .12s}
+.egg-b:hover{transform:scale(1.1)}.egg-b svg{width:70%;height:auto}.egg-b b{font-size:clamp(10px,1.7vmin,15px);background:#0008;padding:1px 8px;border-radius:99px;white-space:nowrap}
+@keyframes wob{0%,100%{transform:rotate(-3deg)}50%{transform:rotate(3deg)}}
+#equipped{flex:1;min-width:0;display:flex;justify-content:center;align-items:flex-end;gap:1vmin;overflow:hidden;height:100%}
+#equipped svg{width:clamp(34px,8vmin,78px);height:auto;flex:none;animation:hop 1.4s ease-in-out infinite;filter:drop-shadow(0 4px 3px #0004);cursor:pointer}
+#equipped svg:nth-child(2){animation-delay:.25s}#equipped svg:nth-child(3){animation-delay:.5s}#equipped svg:nth-child(4){animation-delay:.75s}
+#lb{position:relative;width:100%;flex:none}
+#gift{position:relative;flex:none;width:100%}
+#autos{display:flex;gap:calc(var(--u)*1.4);flex:none;width:min(100%,90vmin);justify-content:center}
+#autos .btn{flex:1;max-width:calc(var(--u)*25);min-width:0}
+#fx{position:fixed;inset:0;pointer-events:none;z-index:40;overflow:hidden}
+@media(max-height:480px) and (min-aspect-ratio:1/1){#menu .btn{font-size:0;justify-content:center;gap:0}}
+@media(max-aspect-ratio:1/1),(max-width:700px){
+ :root{--u:min(2.4vw,1.5vh)}
+ #hud{grid-template-columns:auto minmax(0,1fr) auto;grid-template-rows:auto auto minmax(0,1fr) auto auto;gap:8px;grid-template-areas:"topl bar bar" "lb lb gift" "stage stage stage" "autos autos autos" "menu menu menu"}
+ #hud>.col{display:contents}
+ #topl{grid-area:topl;flex-direction:column}#bar{grid-area:bar;width:100%}#lb{grid-area:lb;width:100%}#gift{grid-area:gift;width:auto;align-self:stretch}
+ #stage{grid-area:stage}#autos{grid-area:autos;width:100%}#menu{grid-area:menu;flex-direction:row;gap:6px}
+ .round{width:44px;height:44px}
+ #bar .main{height:54px;border-radius:18px}#bar .main svg{width:56px}#coins{font-size:30px}#plus{width:38px;height:38px;font-size:28px;right:8px;border-radius:12px}#bar .sub{font-size:13px}#evt{font-size:12px}
+ #lb h3{font-size:14px;padding:5px 10px}#lb h3 svg{width:18px;height:18px}#lbt button{font-size:10px}#lb .lbr{font-size:12px;padding:3px 10px}#lb .lbr:nth-child(n+4){display:none}
+ #gift{font-size:12px;padding:6px 8px 6px 46px;min-width:0}#gift svg{width:44px;left:-2px}
+ #menu .btn{flex:1;width:auto;height:58px;flex-direction:column;justify-content:center;gap:0;font-size:12px;padding:0 2px;border-radius:14px}#menu .btn .ic{width:26px;height:26px}
+ #autos .btn{height:54px;font-size:12px;max-width:none;padding:0 8px;gap:6px}#autos .btn small{font-size:15px}#autos .btn .ic{width:28px;height:28px}
+ #dock{width:100%}.fence,#house{opacity:.6}
+}
+</style></head><body>
+<div id="scene">
+ <div class="cloud" style="top:9%;left:0;width:16vmin;height:5vmin;animation-delay:-20s"></div><div class="cloud" style="top:20%;left:0;width:11vmin;height:3.6vmin;animation-delay:-60s"></div>
+ <div class="isle" style="left:56%;top:19%;width:20vmin;height:16vmin"><div class="top" style="position:absolute;inset:0 0 30%"></div><div class="dirt" style="position:absolute;inset:60% 6% 0"></div><i class="tree" style="left:30%;top:-30%;width:40%;height:50%"></i><i class="trunk" style="left:44%;top:12%;width:12%;height:30%"></i></div>
+ <div class="isle" style="left:22%;top:34%;width:12vmin;height:9vmin;animation-delay:-2s"><div class="top" style="position:absolute;inset:0 0 40%"></div><div class="dirt" style="position:absolute;inset:55% 8% 0"></div></div>
+ <div id="hill"></div><div id="ground"></div>
+ <i class="tree" style="position:absolute;left:34%;bottom:46%;width:9vmin;height:9vmin"></i><i class="trunk" style="position:absolute;left:37.4%;bottom:41%;width:2.4vmin;height:6vmin"></i>
+ <i class="tree" style="position:absolute;right:22%;bottom:46%;width:11vmin;height:11vmin"></i><i class="trunk" style="position:absolute;right:25.4%;bottom:40%;width:3vmin;height:7vmin"></i>
+ <div class="fence" style="left:30%"></div><div class="fence" style="right:0;width:26%"></div>
+ <div id="house"><div class="b"></div><div class="r"></div><div class="d"></div></div>
+ <div id="rays" style="top:46%"></div>
+</div>
+<div id="hud" hidden>
+ <div class="col" id="left">
+ <div id="topl"><button class="round" onclick="openWin('pets','inv')" aria-label="Pets"><svg viewBox="0 0 64 64" fill="#ffd93b"><ellipse cx="32" cy="42" rx="16" ry="13"/><ellipse cx="13" cy="28" rx="7" ry="9"/><ellipse cx="26" cy="15" rx="7" ry="9"/><ellipse cx="40" cy="15" rx="7" ry="9"/><ellipse cx="52" cy="28" rx="7" ry="9"/></svg></button><button class="round" id="adminBtn" hidden onclick="openWin('admin')" aria-label="Admin"><svg viewBox="0 0 64 64" fill="#ff7a6b"><path d="M8 48 L12 18 L24 32 L32 12 L40 32 L52 18 L56 48Z"/></svg></button></div>
+ <div id="menu">
+  <button class="btn y stroke" onclick="openWin('shop')"><svg class="ic" viewBox="0 0 64 64"><path d="M8 22 L14 8h36l6 14Z" fill="#ff4d4d" stroke="#222" stroke-width="3"/><rect x="10" y="22" width="44" height="32" fill="#fff" stroke="#222" stroke-width="3"/><rect x="16" y="30" width="14" height="14" fill="#5cc0ff" stroke="#222" stroke-width="3"/><rect x="36" y="30" width="12" height="24" fill="#ffb52e" stroke="#222" stroke-width="3"/></svg>Shop</button>
+  <button class="btn g stroke" onclick="openWin('upgrades')"><svg class="ic" viewBox="0 0 64 64"><path d="M32 6 L56 32H42V58H22V32H8Z" fill="#7ae83f" stroke="#1d5a10" stroke-width="4" stroke-linejoin="round"/></svg>Upgrades</button>
+  <button class="btn p stroke" onclick="openWin('rebirth')"><svg class="ic" viewBox="0 0 64 64" fill="none" stroke="#e7d4ff" stroke-width="7" stroke-linecap="round"><path d="M12 30A20 20 0 0 1 48 20"/><path d="M52 34A20 20 0 0 1 16 44"/><path d="M50 8V22H36" stroke-linejoin="round"/><path d="M14 56V42H28" stroke-linejoin="round"/></svg>Rebirth</button>
+  <button class="btn s stroke" onclick="openWin('settings')"><svg class="ic" viewBox="0 0 64 64"><circle cx="32" cy="32" r="12" fill="none" stroke="#222" stroke-width="6"/><g stroke="#222" stroke-width="9" stroke-linecap="round"><path d="M32 6v8M32 50v8M6 32h8M50 32h8M13 13l6 6M45 45l6 6M13 51l6-6M45 19l6-6"/></g><circle cx="32" cy="32" r="18" fill="none" stroke="#c9d2e6" stroke-width="5"/></svg>Settings<span class="badge" id="menuBadge" hidden></span></button>
+ </div>
+ </div>
+ <div class="col" id="center">
+ <div id="bar"><div class="main"><svg viewBox="0 0 100 100" id="barLemon"></svg><span id="coins" class="stroke">0</span><button id="plus" class="btn g" onclick="openWin('upgrades')">+</button></div><div class="sub stroke"><span id="pc">+1 per click</span><span id="ps">0 per sec</span></div><div id="evt" class="stroke" hidden></div></div>
+ <div id="stage"><div id="lemonBox"><div id="shadow"></div><div id="lemonWrap"></div></div><div id="dock">
+  <button class="egg-b" id="egg1" onclick="openWin('pets','eggs')" aria-label="Eggs"><b>Eggs</b></button><div id="equipped"></div><button class="egg-b" id="egg2" onclick="openWin('pets','eggs')" aria-label="Eggs" style="animation-delay:-1s"><b>Eggs</b></button></div></div>
+ <div id="autos"><button class="btn g stroke" id="acBtn" onclick="toggleAuto('ac')"><svg class="ic" viewBox="0 0 64 64"><path d="M24 8c4 0 6 3 6 6v14l4-2c3-1 6 1 6 4l6-1c3 0 5 3 4 6l-4 18H24L12 38c-2-3 0-6 3-6l5 2V14c0-3 2-6 4-6Z" fill="#fff" stroke="#222" stroke-width="3"/></svg><span>Auto Click<small id="acT">OFF</small></span></button><button class="btn p stroke" id="arBtn" onclick="toggleAuto('ar')"><svg class="ic" viewBox="0 0 64 64"><path d="M38 4 14 36h16l-6 24 26-34H34Z" fill="#ffb52e" stroke="#222" stroke-width="3" stroke-linejoin="round"/></svg><span>Auto Rebirth<small id="arT">OFF</small></span></button></div>
+ </div>
+ <div class="col" id="right">
+ <div id="lb"><h3 class="stroke"><svg width="26" height="26" viewBox="0 0 64 64"><path d="M16 6h32v18a16 16 0 0 1-32 0Z M16 12H4c0 12 6 18 14 18 M48 12h12c0 12-6 18-14 18" fill="#ffd93b" stroke="#222" stroke-width="3"/><rect x="26" y="40" width="12" height="10" fill="#ffd93b"/><rect x="18" y="50" width="28" height="8" rx="3" fill="#ffd93b" stroke="#222" stroke-width="3"/></svg>Top Players</h3><div id="lbt"></div><div id="lbl"></div></div>
+ <div id="gift" class="stroke" onclick="claimGift()"><svg viewBox="0 0 64 64"><rect x="8" y="26" width="48" height="32" rx="4" fill="#ff4d4d" stroke="#222" stroke-width="3"/><rect x="28" y="26" width="8" height="32" fill="#ffd93b"/><rect x="6" y="18" width="52" height="12" rx="3" fill="#ff6b6b" stroke="#222" stroke-width="3"/><path d="M32 18C20 4 12 12 20 18Z M32 18C44 4 52 12 44 18Z" fill="none" stroke="#ffd93b" stroke-width="5"/></svg>Next Gift:<em id="giftT">--</em></div>
+ </div>
+</div>
+<div id="fx"></div>
+<div id="login"><div class="box"><div id="loginLemon"></div><h1>Lemon<br>Clicker</h1><button class="btn y stroke" onclick="location.href='/auth/login'">Continue with Roblox</button><p class="stroke" style="font-size:16px;margin-top:18px">Sign in with the official Roblox login. We never see your password.</p></div></div>
+<div id="toast"></div>
+<script>
+const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let S=null,pending=0,disp=0,win=null,winArg=null,lastAnn=0,lbCat='coins',selfBusy=0;
+const RC={Common:'#b8c0cc',Uncommon:'#5bd45b',Rare:'#4aa8ff',Epic:'#b061ff',Legendary:'#ffb52e',Mythic:'#ff4d8d'};
+function fmt(n){n=Math.floor(n);if(n<1e3)return''+n;const u=['K','M','B','T','Qa','Qi','Sx','Sp','Oc','No','Dc'];let i=-1;let v=n;while(v>=1000&&i<u.length-1){v/=1000;i++}return(v<10?v.toFixed(2):v<100?v.toFixed(1):Math.floor(v))+u[i]}
+const fmtT=ms=>{const s=Math.ceil(ms/1000);return[Math.floor(s/3600),Math.floor(s%3600/60),s%60].map(x=>String(x).padStart(2,'0')).join(':')};
+async function api(p,b){const r=await fetch(p,{method:b?'POST':'GET',headers:{'Content-Type':'application/json','X-LC':'1'},body:b?JSON.stringify(b):undefined});const j=await r.json().catch(()=>({}));if(!r.ok){const e=new Error(j.error||'Error');e.status=r.status;throw e}return j}
+function toast(t,cb){const e=$('#toast');e.textContent=t;e.className='on'+(cb?' click':'');e.onclick=cb||null;clearTimeout(toast.t);toast.t=setTimeout(()=>e.className='',cb?5000:2600)}
+/* ---------- art ---------- */
+const lemonSVG=(id='')=>`<svg viewBox="0 0 200 190" id="${id}"><defs><radialGradient id="lg${id}" cx=".35" cy=".3" r=".85"><stop offset="0" stop-color="#fff98a"/><stop offset=".45" stop-color="#ffe21f"/><stop offset="1" stop-color="#f2b000"/></radialGradient></defs><g transform="rotate(-28 100 105)" stroke="#2a2100" stroke-width="6"><ellipse cx="20" cy="105" rx="13" ry="11" fill="#f2b000"/><ellipse cx="180" cy="105" rx="13" ry="11" fill="#f2b000"/><ellipse cx="100" cy="105" rx="80" ry="60" fill="url(#lg${id})"/></g><ellipse cx="68" cy="68" rx="22" ry="11" fill="#fff" opacity=".55" transform="rotate(-35 68 68)"/><path d="M118 40 Q140 8 178 20 Q168 52 124 50Z" fill="#4cc23a" stroke="#1c5a14" stroke-width="5" stroke-linejoin="round"/><path d="M124 46 Q146 30 170 24" fill="none" stroke="#1c5a14" stroke-width="3"/><path d="M112 54 L124 36" stroke="#8a5a2b" stroke-width="9" stroke-linecap="round"/></svg>`;
+const hash=s=>{let h=0;for(const c of s)h=(h*31+c.charCodeAt(0))>>>0;return h};
+function petSVG(n,r){const h=hash(n),col=`hsl(${h%360} 78% 62%)`,ear=h%3,o='stroke="#222" stroke-width="3" stroke-linejoin="round"';
+ const ears=ear===0?`<path d="M10 28 L14 4 L30 20Z M54 28 L50 4 L34 20Z" fill="${col}" ${o}/>`:ear===1?`<circle cx="13" cy="17" r="9" fill="${col}" ${o}/><circle cx="51" cy="17" r="9" fill="${col}" ${o}/>`:`<path d="M12 30 Q2 6 20 14Z M52 30 Q62 6 44 14Z" fill="${col}" ${o}/><path d="M24 14 L32 2 L40 14Z" fill="#ffd93b" ${o}/>`;
+ return`<svg viewBox="0 0 64 64" style="filter:drop-shadow(0 0 5px ${RC[r]||'#fff'})">${ears}<ellipse cx="32" cy="38" rx="24" ry="21" fill="${col}" ${o}/><ellipse cx="32" cy="47" rx="12" ry="8" fill="#fff" opacity=".6"/><circle cx="23" cy="34" r="4.5" fill="#222"/><circle cx="41" cy="34" r="4.5" fill="#222"/><circle cx="24.5" cy="32.5" r="1.6" fill="#fff"/><circle cx="42.5" cy="32.5" r="1.6" fill="#fff"/><path d="M28 43 Q32 47 36 43" fill="none" stroke="#222" stroke-width="2.5" stroke-linecap="round"/></svg>`}
+const eggSVG=(c,cls='')=>`<svg viewBox="0 0 64 80" class="${cls}"><path d="M32 4C16 4 6 36 6 52c0 14 12 24 26 24s26-10 26-24C58 36 48 4 32 4Z" fill="${c}" stroke="#222" stroke-width="3.5"/><circle cx="22" cy="50" r="5" fill="#fff6"/><circle cx="40" cy="38" r="4" fill="#fff6"/><circle cx="38" cy="58" r="6" fill="#fff6"/><ellipse cx="22" cy="24" rx="6" ry="10" fill="#fff8" transform="rotate(20 22 24)"/></svg>`;
+/* ---------- audio ---------- */
+let ac,mg,sg,musicOn=false;
+function audio(){if(!ac){ac=new(window.AudioContext||window.webkitAudioContext)();mg=ac.createGain();sg=ac.createGain();mg.connect(ac.destination);sg.connect(ac.destination);applyVol()}if(ac.state==='suspended')ac.resume();startMusic()}
+function applyVol(){if(!ac||!S)return;const t=S.settings;mg.gain.value=t.muteMusic?0:(t.music??.5)*.22;sg.gain.value=t.muteSfx?0:(t.sfx??.7)*.7}
+function tone(f,d=.12,type='sine',v=.25,slide=0,at=0,dest){if(!ac)return;const t=ac.currentTime+at,o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.setValueAtTime(f,t);if(slide)o.frequency.exponentialRampToValueAtTime(Math.max(30,f+slide),t+d);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.01);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(dest||sg);o.start(t);o.stop(t+d+.05)}
+const SFX={click:()=>{tone(520+Math.random()*120,.09,'triangle',.22,300)},buy:()=>{[523,659,784].forEach((f,i)=>tone(f,.14,'square',.12,0,i*.07))},pet:()=>{[659,784,988,1319].forEach((f,i)=>tone(f,.2,'triangle',.2,0,i*.09))},egg:()=>{for(let i=0;i<6;i++)tone(140+i*10,.07,'square',.15,-40,i*.09)},rebirth:()=>{[262,330,392,523,659,784,1047].forEach((f,i)=>tone(f,.4,'sawtooth',.1,0,i*.1))},reward:()=>{[784,988,1175,1568].forEach((f,i)=>tone(f,.16,'triangle',.18,0,i*.06))},open:()=>tone(400,.12,'sine',.18,400),close:()=>tone(600,.1,'sine',.15,-300),sent:()=>{[587,880].forEach((f,i)=>tone(f,.15,'triangle',.2,0,i*.1))},err:()=>tone(180,.15,'square',.12,-60)};
+const sfx=n=>{audio();SFX[n]&&SFX[n]()};
+function startMusic(){if(musicOn||!ac)return;musicOn=true;const sc=[0,2,4,7,9,12,9,7,4,2],base=261.63;let i=0;setInterval(()=>{const f=n=>base*Math.pow(2,n/12);const st=i%16;if(st%2===0)tone(f(sc[(i>>1)%sc.length]),.5,'sine',.4,0,0,mg);if(st%8===0)tone(f([-12,-8,-5,-8][(i>>3)%4]),1.2,'triangle',.5,0,0,mg);if(st%4===2)tone(f(sc[(i*3)%sc.length]+12),.2,'triangle',.18,0,0,mg);i++},260)}
+/* ---------- world ---------- */
+function mountArt(){$('#lemonWrap').innerHTML=lemonSVG('Main').replace('<svg ','<svg id="lemon" ');$('#barLemon').outerHTML=lemonSVG('Bar').replace('<svg ','<svg id="barLemon" ');$('#loginLemon').innerHTML=lemonSVG('Login');
+ $('#egg1').insertAdjacentHTML('afterbegin',eggSVG('#8ee06a'));$('#egg2').insertAdjacentHTML('afterbegin',eggSVG('#ffcf33'))}
+function spawnFx(x,y,txt){const f=document.createElement('div');f.className='fl stroke';f.style.cssText=`left:${x}px;top:${y}px;color:#ffe45c`;f.textContent=txt;$('#fx').appendChild(f);setTimeout(()=>f.remove(),900);
+ if(S&&S.settings.quality==='low')return;for(let i=0;i<4;i++){const p=document.createElement('div');p.className='pt';p.style.cssText=`left:${x}px;top:${y}px;--dx:${(Math.random()-.5)*160}px;--dy:${-30-Math.random()*120}px`;p.innerHTML=lemonSVG('p'+i+Math.random().toString(36).slice(2,5));$('#fx').appendChild(p);setTimeout(()=>p.remove(),800)}}
+const lw=$('#lemonWrap');
+lw.addEventListener('pointerdown',e=>{if(!S)return;e.preventDefault();pending++;S.coins+=0;disp+=S.clickVal;const l=$('#lemon');l.classList.add('hit');setTimeout(()=>l.classList.remove('hit'),90);sfx('click');spawnFx(e.clientX,e.clientY,'+'+fmt(S.clickVal))});
+function renderEquipped(){const e=$('#equipped');if(!S||S.settings.showPets===false){e.innerHTML='';return}const h=S.equipped.slice(0,6).map(n=>{const p=S.pets.find(x=>x.name===n);return p?petSVG(p.name,p.rarity):''}).join('');if(e.dataset.k!==h){e.dataset.k=h;e.innerHTML=h;e.onclick=()=>openWin('pets','inv')}}
+function renderDock(){S.eggs.slice(0,2).forEach((e,i)=>{const b=$('#egg'+(i+1));if(!b)return;b.querySelector('b').textContent=e.name;const pt=b.querySelector('path');if(pt)pt.setAttribute('fill',e.color)})}
+/* ---------- sync & loop ---------- */
+function setState(s){S=s;S.at=Date.now();$('#plus')&&0;$('#pc').textContent='+'+fmt(S.clickVal)+' per click';$('#ps').textContent=fmt(S.cps)+' per sec';
+ $('#adminBtn').hidden=!S.isAdmin;const b=$('#menuBadge');b.hidden=!S.unread;b.textContent=S.unread;
+ const ev=$('#evt');if(S.event){ev.hidden=false;ev.textContent=`x${S.event.mult} ${S.event.name} ${fmtT(S.event.until-Date.now())}`}else ev.hidden=true;
+ $('#acT').textContent=!S.autoclick?'LOCKED':S.ac_on?'ON':'OFF';$('#arT').textContent=!S.autorebirth?'LOCKED':S.ar_on?'ON':'OFF';$('#acBtn').className='btn stroke '+(S.autoclick&&S.ac_on?'g':'s');$('#arBtn').className='btn stroke '+(S.autorebirth&&S.ar_on?'p':'s');
+ document.body.classList.toggle('low',S.settings.quality==='low');$('#lemon').classList.toggle('golden',!!(S.event&&S.event.mult>=5));
+ const a=S.announce;if(a&&a.id>lastAnn){if(lastAnn&&Date.now()-a.ts<30000)announce(a);lastAnn=a.id}
+ renderEquipped();renderDock();applyVol();if(win&&['upgrades','rebirth','shop','pets'].includes(win)&&!selfBusy)refreshWin()}
+async function sync(){if(!S||document.hidden)return;const n=pending;pending=0;try{setState(await api('/api/click',{n}));disp=Math.max(0,S.coins)}catch(e){pending+=n;if(e.status===401)location.reload()}}
+setInterval(sync,1000);
+function loop(){if(S){const t=S.coins+(Date.now()-S.at)/1000*S.cps+pending*S.clickVal;disp+=(t-disp)*.25;if(Math.abs(t-disp)<.5)disp=t;$('#coins').textContent=fmt(disp);
+ const g=Math.max(0,S.giftIn-(Date.now()-S.at)),gb=$('#gift');gb.classList.toggle('ready',g===0);$('#giftT').textContent=g?fmtT(g):'Claim!'}requestAnimationFrame(loop)}
+async function loadLB(){if(!S)return;try{const r=await api('/api/leaderboard?cat='+lbCat);$('#lbl').innerHTML=r.map((p,i)=>`<div class="lbr stroke ${p.username===S.username?'me':''}"><span class="n">${i+1}</span><span>${esc(p.username)}</span><span>${lbCat==='coins'?fmt(p.total):lbCat==='rebirths'?p.rebirths+' R':fmt(p.total)}</span></div>`).join('')}catch(e){}
+ $('#lbt').innerHTML=[['coins','Most Coins'],['rebirths','Rebirths'],['best','Best']].map(([k,l])=>`<button class="${k===lbCat?'on':''}" onclick="lbCat='${k}';loadLB()">${l}</button>`).join('')}
+setInterval(loadLB,15000);
+async function claimGift(){if(S.giftIn-(Date.now()-S.at)>0)return;try{const r=await api('/api/gift',{});setState(r.state);sfx('reward');toast('Gift: +'+fmt(r.gift)+' lemons!')}catch(e){toast(e.message)}}
+function announce(a){if(a.fx)fxShow(a.fx);if(a.text){toast(a.text);clearTimeout(toast.t);toast.t=setTimeout(()=>$('#toast').className='',7000);sfx('reward')}}
+function fxShow(k){const d=$('#fx');if(k==='golden'){const l=$('#lemon');l.classList.add('golden');setTimeout(()=>l.classList.remove('golden'),10000);return}
+ for(let i=0;i<(k==='confetti'?70:30);i++){const p=document.createElement('div');p.className='pt';const lm=k==='lemonrain';p.style.cssText=`left:${Math.random()*100}vw;top:-5vh;width:${lm?5:1.4}vmin;height:${lm?5:2.4}vmin;--dx:${(Math.random()-.5)*20}vw;--dy:110vh;animation-duration:${1.6+Math.random()*1.8}s;animation-delay:${Math.random()*1.5}s;animation-timing-function:ease-in;${lm?'':'background:hsl('+Math.random()*360+' 90% 60%);border-radius:2px'}`;if(lm)p.innerHTML=lemonSVG('r'+i);d.appendChild(p);setTimeout(()=>p.remove(),4500)}}
+/* ---------- windows ---------- */
+const TITLES={shop:['Shop','y'],upgrades:['Upgrades','g'],rebirth:['Rebirth','p'],settings:['Settings','s'],pets:['Pets','b'],support:['Support','s'],refund:['Purchase Refund Request','s'],admin:['Admin Panel','r']};
+function openWin(n,arg){sfx('open');closeWin(true);win=n;winArg=arg;const [t,c]=TITLES[n];const o=document.createElement('div');o.className='ov';o.id='ov';o.onclick=e=>{if(e.target===o)closeWin()};
+ o.innerHTML=`<div class="win ${n==='admin'||n==='pets'?'wide':''}"><div class="wh stroke"><h2>${t}</h2><button class="x btn r" onclick="closeWin()">×</button></div><div class="wb" id="wb"></div></div>`;document.body.appendChild(o);refreshWin()}
+function closeWin(quiet){const o=$('#ov');if(!o)return;if(!quiet)sfx('close');o.id='';if(quiet)o.remove();else{o.classList.add('out');setTimeout(()=>o.remove(),180)}win=null}
+function refreshWin(){const b=$('#wb');if(!b||!win)return;const h=W[win](winArg);if(h&&typeof h.then==='function')h.then(x=>{if($('#wb'))$('#wb').innerHTML=x});else b.innerHTML=h}
+const go=(n,a)=>{winArg=a;win=n;$('.wh h2').textContent=TITLES[n][0];refreshWin()};
+function modal(html,cls=''){const o=document.createElement('div');o.className='ov';o.style.zIndex=60;o.innerHTML=`<div class="win ${cls}" style="width:min(92vw,460px)"><div class="wb" style="text-align:center">${html}</div></div>`;document.body.appendChild(o);o.close=()=>{o.classList.add('out');setTimeout(()=>o.remove(),180)};window._m=o;return o}
+const btn=(c,t,oc,x='')=>`<button class="btn ${c} stroke" ${x} onclick="${oc}">${t}</button>`;
+const W={
+shop(){const P=[['Auto Clicker','Clicks for you automatically.','#7ae83f'],['+ Pet Slots','Wear more pets at once.','#5cc0ff'],['Lemon Plus Access','Extra perks for Lemon Plus players.','#ffd93b'],['Other','More items are on the way.','#b06bff']];
+ return P.map(([n,d,c],i)=>`<div class="card"><div class="big" style="background:${c};border-radius:14px;border:3px solid #0006"></div><div class="t">${n}<small>${d}</small></div>${btn('y','Buy',`purchasePopup(${i})`)}</div>`).join('')},
+upgrades(){const u=(k,n,d,o,ic)=>`<div class="card"><div class="big">${ic}</div><div class="t">${n}<small>${d}</small><small>Level ${o.lvl} → ${o.lvl+1}  (+${fmt(o.next)} ${k==='click'?'per click':'per sec'})</small></div>${btn('g','<span>'+fmt(o.cost)+'</span>',`buy('${k}')`,S.coins<o.cost?'disabled':'')}</div>`;
+ return u('click','Click Power','More lemons per click.',S.click,'<svg viewBox="0 0 64 64"><path d="M24 8c4 0 6 3 6 6v14l4-2c3-1 6 1 6 4l6-1c3 0 5 3 4 6l-4 18H24L12 38c-2-3 0-6 3-6l5 2V14c0-3 2-6 4-6Z" fill="#fff" stroke="#222" stroke-width="3"/></svg>')+u('cps','Coins per Second','Lemons while you wait.',S.cps_up,'<svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="26" fill="#ffd93b" stroke="#222" stroke-width="4"/><path d="M32 16v18l12 6" fill="none" stroke="#222" stroke-width="6" stroke-linecap="round"/></svg>')+`<p class="muted">Income multiplier: x${S.mult.toFixed(2)} (rebirths, pets${S.event?', event':''}).</p>`},
+rebirth(){const ok=S.coins>=S.rebCost;return`<div class="card"><div class="big"><svg viewBox="0 0 64 64" fill="none" stroke="#e7d4ff" stroke-width="7" stroke-linecap="round"><path d="M12 30A20 20 0 0 1 48 20"/><path d="M52 34A20 20 0 0 1 16 44"/></svg></div><div class="t">Rebirths: ${S.rebirths}<small>Income bonus: x${S.curRebMult.toFixed(2)} → x${S.nextRebMult.toFixed(2)}</small><small>Cost: ${fmt(S.rebCost)} lemons</small></div></div><p class="muted">Rebirth resets your lemons and upgrade levels. Pets and rebirth bonuses stay.</p>${btn('p','Rebirth',`confirmRebirth()`,ok?'':'disabled')}`},
+settings(){const t=S.settings;const sl=(k,l)=>`<div class="sw"><span>${l}</span><input class="rng" style="width:50%" type="range" min="0" max="1" step=".05" value="${t[k]??.6}" oninput="setSet('${k}',+this.value)"></div>`;
+ const ck=(k,l,d=false)=>`<div class="sw"><span>${l}</span><input type="checkbox" style="width:24px;height:24px" ${(t[k]??d)?'checked':''} onchange="setSet('${k}',this.checked)"></div>`;
+ return sl('music','Music Volume')+sl('sfx','Sound Effects Volume')+ck('muteMusic','Mute Music')+ck('muteSfx','Mute Sound Effects')+`<div class="sw"><span>Graphics Quality</span><select style="width:50%" onchange="setSet('quality',this.value)">${['low','medium','high'].map(q=>`<option ${(t.quality||'high')===q?'selected':''}>${q}</option>`).join('')}</select></div>`+ck('showPets','Show Other Pets',true)+ck('compact','Interface: compact buttons')+`<div class="row" style="margin-top:14px">${btn('s','Support',`go('support')`)}${btn('s','Purchase Refund Request',`go('refund')`)}${btn('r','Sign out',`logout()`)}</div>`},
+async pets(tab){tab=tab||'inv';let h=`<div class="tabs"><button class="${tab==='eggs'?'on':''}" onclick="go('pets','eggs')">Eggs</button><button class="${tab==='inv'?'on':''}" onclick="go('pets','inv')">Inventory</button></div>`;
+ if(tab==='eggs')return h+S.eggs.map(e=>`<div class="card" style="flex-wrap:wrap"><div class="big">${eggSVG(e.color)}</div><div class="t">${esc(e.name)}<small>${fmt(e.cost)} lemons per egg</small></div><div class="row" style="margin:0">${[1,3,10].map(n=>btn('y',n===1?'Open':'x'+n+' ('+fmt(e.cost*n)+')',`openEgg('${e.id}',${n})`,S.coins<e.cost*n?'disabled':'')).join('')}</div><div style="width:100%;font-size:13px">${e.pets.map(p=>`<span class="pill" style="border:2px solid ${RC[p.rarity]};margin:2px">${esc(p.name)} ${p.chance}% (+${Math.round(p.bonus*100)}%)</span>`).join('')}</div></div>`).join('');
+ const ro=Object.keys(RC),pets=[...S.pets].sort((a,b)=>ro.indexOf(b.rarity)-ro.indexOf(a.rarity)),eq=S.equipped;
+ return h+`<p class="muted">Equipped ${eq.length} / ${S.slots} slots. Pet bonus: +${Math.round((S.mult/(S.curRebMult*(S.event?.mult||1))-1)*100)}% income.</p>`+(pets.length?`<div class="grid">${pets.map(p=>{const e=eq.filter(x=>x===p.name).length;return`<div class="pc" style="--rc:${RC[p.rarity]}">${petSVG(p.name,p.rarity)}<div>${esc(p.name)}</div><small style="color:${RC[p.rarity]}">${p.rarity}</small><div>+${Math.round(p.bonus*100)}% income</div><div class="muted">Owned x${p.n} · worn ${e}</div>${e<p.n?btn('g','Equip',`equip('${esc(p.name)}',1)`):''}${e?btn('s','Unequip',`equip('${esc(p.name)}',0)`):''}</div>`}).join('')}</div>`:'<p class="muted">No pets yet. Open an egg to get one!</p>')},
+async support(v){v=v||{};const done=v.done;
+ if(v.cat){return`<button class="btn s" style="height:38px;font-size:15px" onclick="go('support')">Back</button><p class="muted">Category: ${esc(v.cat)}</p><label>Subject</label><input type="text" id="sSub" maxlength="100"><label>Describe your problem</label><textarea id="sBody" maxlength="3000"></textarea><label>Additional information (optional)</label><textarea id="sExtra" maxlength="1000" style="min-height:60px"></textarea><p class="err" id="sErr"></p>${btn('g','Send request',`sendSupport('${esc(v.cat)}')`)}`}
+ if(v.ticket)return ticketView(v.ticket,'support');
+ const ts=(await api('/api/tickets')).filter(t=>t.kind==='support');
+ return`<div class="card"><div class="t">Welcome to Lemon Clicker Support!<small>You have contacted Lemon Clicker Support. Please select a category for your request.</small></div></div><div class="row">${['Account Issues','Missing Progress','Bug Report','Purchase Issues','Other'].map(c=>btn('y',c,`go('support',{cat:'${c}'})`)).join('')}</div>`+ticketList(ts,'support')},
+async refund(v){v=v||{};if(v.ticket)return ticketView(v.ticket,'refund');const ts=(await api('/api/tickets')).filter(t=>t.kind==='refund');
+ return`<div class="card"><div class="t">Welcome to Lemon Clicker Purchase Support!<small>If you would like to request a review of a previous purchase, please complete the form below.</small></div></div><p>Which purchase would you like us to review?</p>${['Game Pass "Auto Clicker"','Game Pass "+ Pet Slots"','Lemon Plus Access','Other'].map(p=>`<label class="chk"><input type="checkbox" class="rp" value="${esc(p)}"> ${esc(p)}</label>`).join('')}<label>Enter your Roblox username.</label><input type="text" id="rUser" maxlength="40" value="${esc(S.username)}"><label>Please provide any additional information about your request.</label><textarea id="rBody" maxlength="3000"></textarea><p class="muted">This is a review request. It does not refund Robux automatically, and no refund is promised before review.</p><p class="err" id="rErr"></p>${btn('g','Submit Request','sendRefund()')}`+ticketList(ts,'refund')}
+};
+const stColor=s=>({Open:'#4aa8ff',Pending:'#4aa8ff','In Progress':'#ffb52e','Under Review':'#ffb52e','Waiting for User':'#ff4d8d',Resolved:'#5bd45b',Approved:'#5bd45b',Completed:'#5bd45b',Rejected:'#ff6b6b'}[s]||'#fff');
+const ticketList=(ts,k)=>ts.length?`<h3>Your requests</h3>${ts.map(t=>`<div class="card" style="cursor:pointer" onclick="go('${k}',{ticket:${t.id}})"><div class="t">${t.code} ${t.unread?'<span class="pill" style="background:#ff3b3b">New reply</span>':''}<small>${esc(t.subject)}</small></div><span class="pill" style="border:2px solid ${stColor(t.status)}">${t.status}</span></div>`).join('')}`:'';
+const msgs=(m,adm)=>m.map(x=>`<div class="msg ${x.is_admin?'a':''} ${x.internal?'i':''}"><small>${esc(x.name)}${x.is_admin?' (Staff)':''}${x.internal?' · internal note':''} · ${new Date(x.ts).toLocaleString()}</small>${esc(x.body)}</div>`).join('');
+async function ticketView(id,k){const t=await api('/api/tickets/'+id);setTimeout(()=>{const c=$('#chat');if(c)c.scrollTop=1e5},30);
+ return`<button class="btn s" style="height:38px;font-size:15px" onclick="go('${k}')">Back</button><h3>${t.code} <span class="pill" style="border:2px solid ${stColor(t.status)}">${t.status}</span></h3><p class="muted">${esc(t.subject)}${t.data&&t.data.purchases?'<br>Roblox username: '+esc(t.data.robloxUsername):''}</p><div class="chat" id="chat">${msgs(t.messages)}</div><textarea id="reply" style="min-height:60px" maxlength="3000" placeholder="Write a message"></textarea><p class="err" id="tErr"></p>${btn('g','Send',`replyTicket(${t.id},'${k}')`)}`}
+/* ---------- actions ---------- */
+async function act(fn){try{selfBusy=1;await fn()}catch(e){sfx('err');toast(e.message)}finally{selfBusy=0}}
+const buy=t=>act(async()=>{setState(await api('/api/buy',{type:t}));sfx('buy');toast('Upgrade purchased!');const l=$('#lemon');l.style.filter='brightness(1.4)';setTimeout(()=>l.style.filter='',250);refreshWin()});
+function purchasePopup(){sfx('open');const o=modal(`<h2 class="stroke" style="margin:0 0 10px">Item Purchase</h2><p>This will be available for purchase later. Thank you for your patience!</p>${btn('g','OK','_m.close();sfx(\'close\')')}`)}
+function confirmRebirth(){if(S.coins<S.rebCost)return;const o=modal(`<h2 class="stroke" style="margin:0 0 10px">Rebirth?</h2><div class="stat" style="text-align:left"><div>Required<b>${fmt(S.rebCost)}</b></div><div>Rebirths<b>${S.rebirths} → ${S.rebirths+1}</b></div><div>New multiplier<b>x${S.nextRebMult.toFixed(2)}</b></div></div><p class="muted">Your lemons and upgrade levels will reset.</p><div class="row" style="justify-content:center">${btn('p','Rebirth now','doRebirth()')}${btn('s','Cancel','_m.close()')}</div>`)}
+const doRebirth=()=>act(async()=>{_m.close();document.body.insertAdjacentHTML('beforeend','<div class="dark"></div>');sfx('rebirth');await new Promise(r=>setTimeout(r,700));const s=await api('/api/rebirth',{});document.body.insertAdjacentHTML('beforeend','<div class="flash"></div>');for(let i=0;i<30;i++)spawnFx(innerWidth/2+(Math.random()-.5)*200,innerHeight/2,'');setState(s);disp=s.coins;setTimeout(()=>document.querySelectorAll('.flash,.dark').forEach(e=>e.remove()),1900);refreshWin()});
+const equip=(p,on)=>act(async()=>{setState(await api('/api/equip',{pet:p,on}));sfx('click');refreshWin()});
+const setSet=(k,v)=>{S.settings[k]=v;applyVol();document.body.classList.toggle('low',S.settings.quality==='low');renderEquipped();clearTimeout(setSet.t);setSet.t=setTimeout(()=>api('/api/settings',S.settings).catch(()=>{}),400)};
+async function logout(){await api('/auth/logout',{});location.reload()}
+function toggleAuto(k){if(k==='ac'&&!S.autoclick||k==='ar'&&!S.autorebirth){modal(`<h2 class="stroke" style="margin:0 0 10px">${k==='ac'?'Auto Click':'Auto Rebirth'} is locked</h2><p>You need the matching Game Pass to use this. Passes will be available in the Shop later.</p>${btn('g','OK','_m.close()')}`);return}
+ const on=!(k==='ac'?S.ac_on:S.ar_on),send=()=>act(async()=>{setState(await api('/api/toggle',{k,on}));sfx('click')});
+ if(k==='ar'&&on&&!S.ar_seen){modal(`<h2 class="stroke" style="margin:0 0 10px">Turn on Auto Rebirth?</h2><p>Whenever you can afford a Rebirth, it happens automatically. Your lemons and upgrade levels reset each time.</p><div class="row" style="justify-content:center">${btn('p','Turn on','_m.close();window._go()')}${btn('s','Cancel','_m.close()')}</div>`);window._go=send}else send()}
+async function openEgg(id,n){const e=S.eggs.find(x=>x.id===id);let r;try{r=await api('/api/egg',{id,count:n})}catch(x){sfx('err');return toast(x.message)}
+ closeWin(true);const ov=document.createElement('div');ov.id='eggov';ov.innerHTML=`<div>${eggSVG(e.color,'egg')}<h2 class="stroke">Hatching...</h2></div>`;document.body.appendChild(ov);sfx('egg');
+ await new Promise(x=>setTimeout(x,1800));ov.insertAdjacentHTML('beforeend','<div class="flash"></div>');setState(r.state);const top=r.results.reduce((a,b)=>Object.keys(RC).indexOf(b.rarity)>Object.keys(RC).indexOf(a.rarity)?b:a);sfx('pet');
+ ov.innerHTML=`<div><div class="grid" style="max-width:92vw;width:${n>1?'min(92vw,640px)':'260px'}">${r.results.map((p,i)=>`<div class="pc reveal" style="--rc:${RC[p.rarity]};animation-delay:${i*.12}s">${petSVG(p.name,p.rarity)}<div>${esc(p.name)}</div><b style="color:${RC[p.rarity]}">${p.rarity}</b><div>+${Math.round(p.bonus*100)}% income</div></div>`).join('')}</div><div class="row" style="justify-content:center;margin-top:16px">${btn('g','Awesome!',`$('#eggov').remove();openWin('pets','inv')`)}</div></div>`}
+async function sendSupport(cat){const s=$('#sSub').value,b=$('#sBody').value,x=$('#sExtra').value;try{const r=await api('/api/tickets',{kind:'support',category:cat,subject:s,body:b+(x.trim()?'\n\nAdditional information:\n'+x:'')});sfx('sent');ticketDone(r,'support')}catch(e){$('#sErr').textContent=e.message}}
+async function sendRefund(){const p=[...document.querySelectorAll('.rp:checked')].map(x=>x.value);try{const r=await api('/api/tickets',{kind:'refund',purchases:p,robloxUsername:$('#rUser').value,body:$('#rBody').value});sfx('sent');ticketDone(r,'refund')}catch(e){$('#rErr').textContent=e.message}}
+function ticketDone(r,k){$('#wb').innerHTML=`<div class="card"><div class="t">Request sent!<small>Your request number is <b>${r.code}</b>. Status: ${r.status}. You will get a notification when staff replies.</small></div></div>${btn('g','View request',`go('${k}',{ticket:${r.id}})`)}`}
+const replyTicket=(id,k)=>act(async()=>{const b=$('#reply').value;try{await api(`/api/tickets/${id}/reply`,{body:b});sfx('sent');go(k,{ticket:id})}catch(e){$('#tErr').textContent=e.message}});
+/* ---------- admin ---------- */
+const AW={tab:'dash',cur:null};
+W.admin=async function(a){a=a||{};const tab=a.tab||'dash';const tabs=[['dash','Dashboard'],['players','Players'],['game','Game'],['support','Support'],['refund','Refunds'],['abuse','Admin Abuse'],['log','Log']];
+ const head=`<div class="tabs">${tabs.map(([k,l])=>`<button class="${k===tab?'on':''}" onclick="go('admin',{tab:'${k}'})">${l}</button>`).join('')}</div>`;
+ if(tab==='dash'){const s=await api('/api/admin/stats');return head+`<div class="stat"><div>Players<b>${s.players}</b></div><div>Active (5 min)<b>${s.active}</b></div><div>Total lemons<b>${fmt(s.coins)}</b></div><div>Rebirths<b>${s.rebirths}</b></div><div>Open requests<b>${s.openTickets}</b></div></div><h3>Recent actions</h3><pre class="log">${esc(s.recent.map(r=>new Date(r.ts).toLocaleString()+'  '+r.actor+'  '+r.action+'  '+r.detail).join('\n')||'Nothing yet')}</pre>`}
+ if(tab==='players'){if(a.id)return head+await playerView(a.id);const q=a.q||'';const r=await api('/api/admin/players?q='+encodeURIComponent(q));return head+`<div class="row"><input type="text" id="pq" style="flex:1" placeholder="Username or Roblox ID" value="${esc(q)}">${btn('y','Search',`go('admin',{tab:'players',q:$('#pq').value})`)}</div>`+r.map(p=>`<div class="card" style="cursor:pointer" onclick="go('admin',{tab:'players',id:${p.id}})"><div class="t">${esc(p.username)}<small>ID ${esc(p.roblox_id)} · ${fmt(p.coins)} lemons · ${p.rebirths} rebirths</small></div></div>`).join('')}
+ if(tab==='game'){const s=await api('/api/admin/stats');return head+`<p class="muted">Edit costs, growth, multipliers and eggs. Pets are [name, rarity, weight, income bonus]. Chances come from weights.</p><textarea id="cfg" style="min-height:42vh;font-family:monospace;font-size:13px">${esc(JSON.stringify(s.config,null,1))}</textarea><p class="err" id="cErr"></p>${btn('g','Save config','saveCfg()')}`}
+ if(tab==='support'||tab==='refund'){if(a.id)return head+await adminTicket(a.id,tab);const ts=await api('/api/admin/tickets?kind='+tab);return head+(ts.length?ts.map(t=>`<div class="card" style="cursor:pointer" onclick="go('admin',{tab:'${tab}',id:${t.id}})"><div class="t">${t.code} · ${esc(t.username)}<small>${esc(t.subject)}</small></div><span class="pill" style="border:2px solid ${stColor(t.status)}">${t.status}</span></div>`).join(''):'<p class="muted">No requests yet.</p>')}
+ if(tab==='abuse'){const l=await api('/api/admin/abuse-log');return head+`<p class="muted">Event tools for all players. Every action asks for confirmation and is logged.</p><div class="card" style="flex-wrap:wrap"><div class="t">Temporary multiplier</div><input type="text" id="aN" placeholder="Name" value="Lemon Rush" style="width:30%"><input type="number" id="aM" value="2" step="0.5" style="width:20%"><input type="number" id="aT" value="10" style="width:20%"> ${btn('y','Start',`abuse({type:'multiplier',name:$('#aN').value,mult:+$('#aM').value,minutes:+$('#aT').value},'multiplier')`)}<small style="width:100%" class="muted">Name · multiplier (x) · minutes</small></div><div class="card" style="flex-wrap:wrap"><div class="t">Announcement</div><input type="text" id="aA" maxlength="140" style="width:100%">${btn('y','Send to all',`abuse({type:'announce',text:$('#aA').value},'announcement')`)}</div><div class="card"><div class="t">Visual effects</div>${['confetti','lemonrain','golden'].map(f=>btn('p',f,`abuse({type:'fx',fx:'${f}'},'effect ${f}')`)).join('')}</div><div class="card" style="flex-wrap:wrap"><div class="t">Bonus lemons for everyone</div><input type="number" id="aB" value="1000" style="width:30%">${btn('r','Give',`abuse({type:'bonus',amount:+$('#aB').value},'bonus')`)}</div><h3>Abuse log</h3><pre class="log">${esc(l.map(r=>new Date(r.ts).toLocaleString()+'  '+r.action+'  '+r.detail).join('\n')||'Nothing yet')}</pre>`}
+ const l=await api('/api/admin/audit');return head+`<pre class="log" style="max-height:60vh">${esc(l.map(r=>new Date(r.ts).toLocaleString()+'  '+r.actor+'  '+r.action+'  '+r.detail).join('\n'))}</pre>`};
+async function playerView(id){const d=await api('/api/admin/player/'+id),u=d.user;const eggPets=[...new Set(S.eggs.flatMap(e=>e.pets.map(p=>p.name)))];
+ return`<button class="btn s" style="height:38px;font-size:15px" onclick="go('admin',{tab:'players'})">Back</button><h3>${esc(u.username)} <small class="muted">Roblox ID ${esc(u.roblox_id)}${u.banned?' · BANNED':''}</small></h3><div class="stat"><div>Lemons<b>${fmt(u.coins)}</b></div><div>Rebirths<b>${u.rebirths}</b></div><div>Click lvl<b>${u.click_lvl}</b></div><div>Per-sec lvl<b>${u.cps_lvl}</b></div></div>
+ <div class="row"><input type="number" id="pa" value="1000" style="width:30%">${['give','take','set'].map(m=>btn('y',m,`pAct(${id},{op:'coins',mode:'${m}',amount:+$('#pa').value})`)).join('')}</div>
+ <div class="row"><select id="pp" style="width:40%">${eggPets.map(p=>`<option>${esc(p)}</option>`).join('')}</select>${btn('g','Give pet',`pAct(${id},{op:'pet',mode:'give',pet:$('#pp').value,n:1})`)}${btn('r','Remove pet',`pAct(${id},{op:'pet',mode:'remove',pet:$('#pp').value,n:1})`)}</div>
+ <p>Pets: ${d.pets.map(p=>`${esc(p.name)} x${p.n}`).join(', ')||'none'}</p>
+ <div class="row"><label class="chk"><input type="checkbox" id="ga" ${u.autoclick?'checked':''}> Auto Click access</label><label class="chk"><input type="checkbox" id="gr" ${u.autorebirth?'checked':''}> Auto Rebirth access</label>${btn('y','Save access',`pAct(${id},{op:'access',autoclick:$('#ga').checked,autorebirth:$('#gr').checked})`)}</div>
+ <div class="row">${[['click_lvl','Click lvl',u.click_lvl],['cps_lvl','Sec lvl',u.cps_lvl],['rebirths','Rebirths',u.rebirths],['pet_slots','Slots',u.pet_slots]].map(([k,l,v])=>`<div style="width:22%">${l}<input type="number" id="s_${k}" value="${v}"></div>`).join('')}${btn('y','Save stats',`pAct(${id},{op:'stats',click_lvl:+$('#s_click_lvl').value,cps_lvl:+$('#s_cps_lvl').value,rebirths:+$('#s_rebirths').value,pet_slots:+$('#s_pet_slots').value})`)}</div>
+ ${btn(u.banned?'g':'r',u.banned?'Unban':'Ban',`pAct(${id},{op:'ban',on:${!u.banned}})`)}<h3>Requests</h3>${d.tickets.map(t=>`<div class="card"><div class="t">${t.code}<small>${esc(t.subject)}</small></div><span class="pill">${t.status}</span></div>`).join('')||'<p class="muted">None</p>'}`}
+const pAct=(id,b)=>act(async()=>{await api('/api/admin/player/'+id,b);toast('Saved');go('admin',{tab:'players',id})});
+async function adminTicket(id,tab){const t=await api('/api/admin/tickets/'+id);setTimeout(()=>{const c=$('#chat');if(c)c.scrollTop=1e5},30);
+ return`<button class="btn s" style="height:38px;font-size:15px" onclick="go('admin',{tab:'${tab}'})">Back</button><h3>${t.code} · ${esc(t.username)} <small class="muted">Roblox ID ${esc(t.robloxId)}</small></h3><p class="muted">Created ${new Date(t.created).toLocaleString()}<br>${esc(t.category)}: ${esc(t.subject)}${t.data.purchases?'<br>Purchases: '+esc(t.data.purchases.join(', '))+'<br>Entered Roblox username: '+esc(t.data.robloxUsername):''}</p>
+ <div class="row">${t.statuses.map(s=>btn(s===t.status?'y':'s',s,`setStatus(${id},'${s}','${tab}')`)).join('')}</div><div class="chat" id="chat">${msgs(t.messages)}</div><textarea id="areply" style="min-height:60px" maxlength="3000"></textarea><p class="err" id="aErr"></p><div class="row">${btn('g','Reply to player',`adminReply(${id},false,'${tab}')`)}${btn('p','Add internal note',`adminReply(${id},true,'${tab}')`)}</div>`}
+const setStatus=(id,s,tab)=>act(async()=>{await api(`/api/admin/tickets/${id}/status`,{status:s});go('admin',{tab,id})});
+const adminReply=(id,internal,tab)=>act(async()=>{try{await api(`/api/admin/tickets/${id}/reply`,{body:$('#areply').value,internal});sfx('sent');go('admin',{tab,id})}catch(e){$('#aErr').textContent=e.message}});
+const saveCfg=()=>act(async()=>{let c;try{c=JSON.parse($('#cfg').value)}catch(e){$('#cErr').textContent='Invalid JSON';return}try{await api('/api/admin/config',{config:c});toast('Config saved');sfx('buy')}catch(e){$('#cErr').textContent=e.message}});
+const abuse=(b,label)=>{const o=modal(`<h2 class="stroke" style="margin:0 0 10px">Confirm</h2><p>Run ${esc(label)} for all players?</p><div class="row" style="justify-content:center">${btn('r','Confirm','window._ab()')}${btn('s','Cancel','_m.close()')}</div>`);window._ab=()=>act(async()=>{await api('/api/admin/abuse',{...b,confirm:true});o.close();toast('Done');go('admin',{tab:'abuse'})})};
+/* ---------- boot ---------- */
+mountArt();
+document.addEventListener('pointerdown',()=>audio(),{once:true});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&S)sync()});
+(async()=>{try{setState(await api('/api/state'));$('#login').remove();$('#hud').hidden=false;disp=S.coins;loadLB();loop();
+ let seenU=S.unread;setInterval(()=>{if(S.unread>seenU)toast('New reply from Lemon Clicker Support',()=>openWin('settings'));seenU=S.unread},2000)}catch(e){$('#login').hidden=false}})();
+</script></body></html>
